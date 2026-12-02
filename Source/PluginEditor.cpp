@@ -2,18 +2,23 @@
 
 namespace colours
 {
-const juce::Colour bg       { 0xff0f1014 };
-const juce::Colour panel    { 0xff181a20 };
-const juce::Colour panelHi  { 0xff20232b };
-const juce::Colour outline  { 0xff2a2d36 };
-const juce::Colour text     { 0xffe6e6ea };
-const juce::Colour textDim  { 0xff8a8d98 };
-const juce::Colour accent   { 0xffd4af6a }; // warm gold
-const juce::Colour accent2  { 0xff8f7cff }; // soft violet
+// White / grey / blue theme
+const juce::Colour bg       { 0xffeef1f6 }; // light grey window
+const juce::Colour panel    { 0xffffffff }; // white panels
+const juce::Colour panelHi  { 0xfff3f5f9 }; // grey fields (drop-downs, buttons)
+const juce::Colour outline  { 0xffd5dbe5 }; // grey borders and knob tracks
+const juce::Colour text     { 0xff1d4ed8 }; // blue lettering
+const juce::Colour caption  { 0xff3b6fe6 }; // lighter blue for knob captions
+const juce::Colour textDim  { 0xff8792a6 }; // grey for secondary text
+const juce::Colour accent   { 0xff2563eb }; // blue
+const juce::Colour accent2  { 0xff93c5fd }; // light blue (arc gradient start)
+const juce::Colour onAccent { 0xffffffff }; // text on blue
+const juce::Colour knobTop  { 0xffffffff };
+const juce::Colour knobBot  { 0xffdde3ec };
 }
 
 //==============================================================================
-VelvetLookAndFeel::VelvetLookAndFeel()
+LumenLookAndFeel::LumenLookAndFeel()
 {
     using namespace colours;
     setColour (juce::ResizableWindow::backgroundColourId, bg);
@@ -23,13 +28,16 @@ VelvetLookAndFeel::VelvetLookAndFeel()
     setColour (juce::ComboBox::arrowColourId, accent);
     setColour (juce::PopupMenu::backgroundColourId, panel);
     setColour (juce::PopupMenu::textColourId, text);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, accent.withAlpha (0.25f));
-    setColour (juce::PopupMenu::highlightedTextColourId, text);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, accent);
+    setColour (juce::PopupMenu::highlightedTextColourId, onAccent);
     setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
     setColour (juce::TextButton::buttonColourId, panelHi);
     setColour (juce::TextButton::buttonOnColourId, accent);
-    setColour (juce::TextButton::textColourOffId, textDim);
-    setColour (juce::TextButton::textColourOnId, bg);
+    setColour (juce::TextButton::textColourOffId, text);
+    setColour (juce::TextButton::textColourOnId, onAccent);
+    setColour (juce::CaretComponent::caretColourId, accent);
+    setColour (juce::TextEditor::highlightColourId, accent2);
+    setColour (juce::TextEditor::highlightedTextColourId, text);
     setColour (juce::Label::textColourId, text);
     setColour (juce::Slider::textBoxTextColourId, text);
     setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
@@ -37,8 +45,8 @@ VelvetLookAndFeel::VelvetLookAndFeel()
     setColour (juce::ScrollBar::thumbColourId, outline);
 }
 
-void VelvetLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos,
-                                          float startAngle, float endAngle, juce::Slider& s)
+void LumenLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos,
+                                         float startAngle, float endAngle, juce::Slider& s)
 {
     using namespace colours;
     const auto bounds = juce::Rectangle<int> (x, y, w, h).toFloat().reduced (4.0f);
@@ -47,7 +55,6 @@ void VelvetLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w
     const float angle = startAngle + pos * (endAngle - startAngle);
     const float track = 3.0f;
 
-    // background arc
     juce::Path bgArc;
     bgArc.addCentredArc (c.x, c.y, radius - track, radius - track, 0.0f, startAngle, endAngle, true);
     g.setColour (outline);
@@ -59,26 +66,25 @@ void VelvetLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w
     juce::Path valArc;
     valArc.addCentredArc (c.x, c.y, radius - track, radius - track, 0.0f,
                           juce::jmin (from, angle), juce::jmax (from, angle), true);
-    juce::ColourGradient grad (accent2, c.x - radius, c.y, accent, c.x + radius, c.y, false);
-    g.setGradientFill (grad);
+    g.setGradientFill (juce::ColourGradient (accent2, c.x - radius, c.y, accent, c.x + radius, c.y, false));
     g.strokePath (valArc, juce::PathStrokeType (track, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // knob body
     const float bodyR = radius - track * 3.2f;
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2c2f38), c.x, c.y - bodyR,
-                                             juce::Colour (0xff15171c), c.x, c.y + bodyR, false));
+    // soft drop shadow, then a light grey knob body
+    g.setColour (juce::Colour (0xff1e293b).withAlpha (0.10f));
+    g.fillEllipse (c.x - bodyR, c.y - bodyR + 2.0f, bodyR * 2.0f, bodyR * 2.0f);
+    g.setGradientFill (juce::ColourGradient (knobTop, c.x, c.y - bodyR, knobBot, c.x, c.y + bodyR, false));
     g.fillEllipse (c.x - bodyR, c.y - bodyR, bodyR * 2.0f, bodyR * 2.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.5f));
+    g.setColour (outline);
     g.drawEllipse (c.x - bodyR, c.y - bodyR, bodyR * 2.0f, bodyR * 2.0f, 1.0f);
 
-    // pointer
     juce::Path ptr;
     ptr.addRoundedRectangle (-1.25f, -bodyR + 3.0f, 2.5f, bodyR * 0.45f, 1.0f);
-    g.setColour (text);
+    g.setColour (accent);
     g.fillPath (ptr, juce::AffineTransform::rotation (angle).translated (c.x, c.y));
 }
 
-void VelvetLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
+void LumenLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
 {
     using namespace colours;
     auto r = juce::Rectangle<int> (0, 0, w, h).toFloat().reduced (0.5f);
@@ -93,28 +99,34 @@ void VelvetLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int
     g.fillPath (arrow);
 }
 
-void VelvetLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool highlighted, bool)
+void LumenLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool highlighted, bool)
 {
     using namespace colours;
     auto r = b.getLocalBounds().toFloat().reduced (1.0f);
     const bool on = b.getToggleState();
-    g.setColour (on ? accent : panelHi.brighter (highlighted ? 0.1f : 0.0f));
+    g.setColour (on ? accent : panelHi.darker (highlighted ? 0.04f : 0.0f));
     g.fillRoundedRectangle (r, 5.0f);
     g.setColour (on ? accent : outline);
     g.drawRoundedRectangle (r, 5.0f, 1.0f);
-    g.setColour (on ? bg : textDim);
-    g.setFont (velvetFont (12.0f, juce::Font::bold));
+    g.setColour (on ? onAccent : text);
+    g.setFont (lumenFont (11.0f, juce::Font::bold));
     g.drawText (b.getButtonText(), r, juce::Justification::centred);
 }
 
-void VelvetLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& base,
-                                              bool highlighted, bool down)
+void LumenLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& base,
+                                             bool highlighted, bool down)
 {
     auto r = b.getLocalBounds().toFloat().reduced (1.0f);
-    auto c = b.getToggleState() ? colours::accent : base;
-    if (highlighted || down) c = c.brighter (0.08f);
+    const bool on = b.getToggleState();
+    auto c = on ? colours::accent : base;
+    if (highlighted || down) c = on ? c.brighter (0.1f) : c.darker (0.05f);
     g.setColour (c);
     g.fillRoundedRectangle (r, 5.0f);
+    if (! on)
+    {
+        g.setColour (colours::outline);
+        g.drawRoundedRectangle (r, 5.0f, 1.0f);
+    }
 }
 
 //==============================================================================
@@ -124,10 +136,21 @@ Knob::Knob (juce::AudioProcessorValueTreeState& s, const juce::String& id, const
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 70, 16);
     slider.setRotaryParameters (juce::degreesToRadians (225.0f), juce::degreesToRadians (495.0f), true);
-    slider.setDoubleClickReturnValue (true, s.getParameter (id)->convertFrom0to1 (s.getParameter (id)->getDefaultValue()));
-    slider.setPopupDisplayEnabled (false, false, nullptr);
-    slider.setNumDecimalPlacesToDisplay (2);
+    auto* param = s.getParameter (id);
+    slider.setDoubleClickReturnValue (true, param->convertFrom0to1 (param->getDefaultValue()));
+    // Set on the slider itself: the value box is created before the knob joins the editor,
+    // so it would otherwise pick up the default (dark theme) colours.
+    slider.setColour (juce::Slider::textBoxTextColourId, colours::text);
+    slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    slider.setColour (juce::Slider::textBoxHighlightColourId, colours::accent2);
     addAndMakeVisible (slider);
+}
+
+void Knob::setCompact()
+{
+    slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    slider.setPopupDisplayEnabled (true, true, getTopLevelComponent());
 }
 
 void Knob::resized()
@@ -137,9 +160,33 @@ void Knob::resized()
 
 void Knob::paint (juce::Graphics& g)
 {
-    g.setColour (colours::textDim);
-    g.setFont (velvetFont (11.0f, juce::Font::bold));
+    g.setColour (colours::caption);
+    g.setFont (lumenFont (11.0f, juce::Font::bold));
     g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (16), juce::Justification::centred);
+}
+
+//==============================================================================
+ChoiceBox::ChoiceBox (juce::AudioProcessorValueTreeState& s, const juce::String& id, const juce::String& cap)
+    : caption (cap)
+{
+    if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (s.getParameter (id)))
+        box.addItemList (choice->choices, 1);
+    attachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (s, id, box);
+    addAndMakeVisible (box);
+}
+
+void ChoiceBox::resized()
+{
+    auto r = getLocalBounds();
+    r.removeFromTop (15);
+    box.setBounds (r.withHeight (juce::jmin (26, r.getHeight())));
+}
+
+void ChoiceBox::paint (juce::Graphics& g)
+{
+    g.setColour (colours::caption);
+    g.setFont (lumenFont (10.5f, juce::Font::bold));
+    g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (14), juce::Justification::centredLeft);
 }
 
 //==============================================================================
@@ -154,22 +201,22 @@ void Panel::paint (juce::Graphics& g)
     g.setColour (colours::accent);
     g.fillRoundedRectangle (12.0f, 13.0f, 3.0f, 12.0f, 1.5f);
     g.setColour (colours::text);
-    g.setFont (velvetFont (12.0f, juce::Font::bold));
-    g.drawText (title, 22, 9, getWidth() - 30, 20, juce::Justification::centredLeft);
+    g.setFont (lumenFont (12.0f, juce::Font::bold));
+    g.drawText (title, 22, 9, getWidth() - 100, 20, juce::Justification::centredLeft);
 }
 
 void Panel::resized()
 {
-    auto area = content();
-    if (! extraLeft.isEmpty())
+    if (titleComponent != nullptr)
+        titleComponent->setBounds (getWidth() - 72, 8, 60, 22);
+
+    auto area = getLocalBounds().reduced (10).withTrimmedTop (24);
+    if (! choices.isEmpty())
     {
-        auto col = area.removeFromLeft (extraWidth).reduced (0, 4);
-        const int rowH = juce::jmin (26, col.getHeight() / extraLeft.size() - 6);
-        for (auto* c : extraLeft)
-        {
-            c->setBounds (col.removeFromTop (rowH));
-            col.removeFromTop (6);
-        }
+        auto col = area.removeFromLeft (100);
+        const int h = col.getHeight() / choices.size();
+        for (auto* c : choices)
+            c->setBounds (col.removeFromTop (h).reduced (0, 2));
         area.removeFromLeft (8);
     }
     if (knobs.isEmpty()) return;
@@ -179,7 +226,7 @@ void Panel::resized()
 }
 
 //==============================================================================
-VelvetEditor::VelvetEditor (VelvetProcessor& p)
+LumenEditor::LumenEditor (LumenProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard)
 {
@@ -187,11 +234,10 @@ VelvetEditor::VelvetEditor (VelvetProcessor& p)
     auto& s = proc.apvts;
 
     // ---- preset browser
-    for (auto cat : { "All", "Keys", "Pads", "Bass", "Leads", "Plucks" })
+    for (const auto& cat : lumen::getPresetCategories())
     {
         auto* b = categoryButtons.add (new juce::TextButton (cat));
-        b->setClickingTogglesState (false);
-        b->setToggleState (juce::String (cat) == currentCategory, juce::dontSendNotification);
+        b->setToggleState (cat == currentCategory, juce::dontSendNotification);
         b->onClick = [this, b]
         {
             currentCategory = b->getButtonText();
@@ -201,12 +247,12 @@ VelvetEditor::VelvetEditor (VelvetProcessor& p)
         addAndMakeVisible (b);
     }
     presetList.setModel (this);
-    presetList.setRowHeight (28);
+    presetList.setRowHeight (26);
     presetList.setOutlineThickness (0);
     addAndMakeVisible (presetList);
 
     presetName.setJustificationType (juce::Justification::centred);
-    presetName.setFont (velvetFont (15.0f, juce::Font::bold));
+    presetName.setFont (lumenFont (15.0f, juce::Font::bold));
     presetName.setColour (juce::Label::backgroundColourId, colours::panelHi);
     addAndMakeVisible (presetName);
     prevButton.onClick = [this] { stepPreset (-1); };
@@ -214,22 +260,23 @@ VelvetEditor::VelvetEditor (VelvetProcessor& p)
     addAndMakeVisible (prevButton);
     addAndMakeVisible (nextButton);
 
-    // ---- oscillators
-    const juce::StringArray waves { "Sine", "Triangle", "Saw", "Square" };
-    waveA.addItemList (waves, 1);
-    waveB.addItemList (waves, 1);
-    waveAAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (s, "oscAWave", waveA);
-    waveBAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (s, "oscBWave", waveB);
-    monoAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (s, "mono", monoButton);
-    for (auto* c : std::initializer_list<juce::Component*> { &waveA, &waveB, &monoButton })
-    {
-        oscPanel.addAndMakeVisible (c);
-        oscPanel.extraLeft.add (c);
-    }
-    oscPanel.addKnob (new Knob (s, "oscBDetune", "Detune"));
+    // ---- sound panels
+    oscPanel.addChoice (new ChoiceBox (s, "oscAWave", "Wave A"));
+    oscPanel.addChoice (new ChoiceBox (s, "oscBWave", "Wave B"));
+    monoAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (s, "mono", monoButton);
+    oscPanel.setTitleComponent (&monoButton);
+    oscPanel.addKnob (new Knob (s, "oscALevel", "Osc A"));
     oscPanel.addKnob (new Knob (s, "oscBMix", "Osc B"));
+    oscPanel.addKnob (new Knob (s, "oscBOct", "Oct B"));
+    oscPanel.addKnob (new Knob (s, "oscBDetune", "Detune"));
     oscPanel.addKnob (new Knob (s, "sub", "Sub"));
     oscPanel.addKnob (new Knob (s, "glide", "Glide"));
+
+    fmPanel.addChoice (new ChoiceBox (s, "fmRatio", "Ratio"));
+    fmPanel.addKnob (new Knob (s, "fmLevel", "Level"));
+    fmPanel.addKnob (new Knob (s, "fmIndex", "Index"));
+    fmPanel.addKnob (new Knob (s, "fmDecay", "Decay"));
+    fmPanel.addKnob (new Knob (s, "fmTine", "Tine"));
 
     filterPanel.addKnob (new Knob (s, "cutoff", "Cutoff"));
     filterPanel.addKnob (new Knob (s, "res", "Reso"));
@@ -247,129 +294,152 @@ VelvetEditor::VelvetEditor (VelvetProcessor& p)
     fenvPanel.addKnob (new Knob (s, "fR", "Release"));
 
     lfoPanel.addKnob (new Knob (s, "lfoRate", "Rate"));
+    lfoPanel.addKnob (new Knob (s, "lfoDelay", "Delay"));
     lfoPanel.addKnob (new Knob (s, "lfoCutoff", "> Filter"));
     lfoPanel.addKnob (new Knob (s, "lfoPitch", "> Pitch"));
 
+    motionPanel.addKnob (new Knob (s, "width", "Width"));
+    motionPanel.addKnob (new Knob (s, "tremDepth", "Tremolo"));
+    motionPanel.addKnob (new Knob (s, "tremRate", "Trem Rate"));
+    motionPanel.addKnob (new Knob (s, "chorus", "Chorus"));
+
     fxPanel.addKnob (new Knob (s, "drive", "Drive"));
-    fxPanel.addKnob (new Knob (s, "chorus", "Chorus"));
     fxPanel.addKnob (new Knob (s, "delayMix", "Delay"));
     fxPanel.addKnob (new Knob (s, "delayTime", "Time"));
     fxPanel.addKnob (new Knob (s, "delayFb", "Feedback"));
     fxPanel.addKnob (new Knob (s, "reverbMix", "Reverb"));
     fxPanel.addKnob (new Knob (s, "reverbSize", "Size"));
 
-    for (auto* panel : { &oscPanel, &filterPanel, &ampPanel, &fenvPanel, &lfoPanel, &fxPanel })
+    for (auto* panel : { &oscPanel, &fmPanel, &filterPanel, &ampPanel, &fenvPanel, &lfoPanel, &motionPanel, &fxPanel })
         addAndMakeVisible (panel);
 
     masterKnob = std::make_unique<Knob> (s, "master", "Master");
+    masterKnob->setCompact();
     addAndMakeVisible (*masterKnob);
 
-    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour (0xffe9e9ee));
-    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour (0xff15161a));
-    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour (0xff9a9aa3));
-    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, colours::accent.withAlpha (0.8f));
-    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, colours::accent.withAlpha (0.3f));
+    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colours::white);
+    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour (0xff5b6577)); // slate grey
+    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, colours::outline);
+    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, colours::accent.withAlpha (0.85f));
+    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, colours::accent2.withAlpha (0.45f));
+    keyboard.setColour (juce::MidiKeyboardComponent::textLabelColourId, colours::textDim);
     keyboard.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::transparentBlack);
     keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonBackgroundColourId, colours::panel);
     keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonArrowColourId, colours::accent);
     keyboard.setLowestVisibleKey (36);
-    keyboard.setKeyWidth (22.0f);
     addAndMakeVisible (keyboard);
 
     rebuildPresetList();
-    setSize (1060, 680);
+    sendLookAndFeelChange(); // make every child pick up the Lumen theme
+
+    setResizable (true, true);
+    setResizeLimits (baseWidth * 8 / 10, baseHeight * 8 / 10, baseWidth * 3 / 2, baseHeight * 3 / 2);
+    if (auto* c = getConstrainer())
+        c->setFixedAspectRatio ((double) baseWidth / (double) baseHeight);
+    setSize (baseWidth, baseHeight);
+    timerCallback(); // show the current preset name immediately
     startTimerHz (15);
 }
 
-VelvetEditor::~VelvetEditor()
+LumenEditor::~LumenEditor()
 {
     presetList.setModel (nullptr);
     setLookAndFeel (nullptr);
 }
 
-void VelvetEditor::paint (juce::Graphics& g)
+void LumenEditor::paint (juce::Graphics& g)
 {
     using namespace colours;
     g.fillAll (bg);
 
-    // header bar
     auto header = getLocalBounds().removeFromTop (64).toFloat();
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1a1c22), 0, 0, bg, 0, header.getBottom(), false));
+    g.setColour (panel); // white header bar
     g.fillRect (header);
     g.setColour (outline);
     g.drawHorizontalLine (64, 0.0f, (float) getWidth());
 
     g.setColour (accent);
-    g.setFont (velvetFont (28.0f, juce::Font::bold));
-    g.drawText ("VELVET", 22, 10, 200, 32, juce::Justification::centredLeft);
-    g.setColour (textDim);
-    g.setFont (velvetFont (11.0f));
-    g.drawText ("R&B  KEYS  /  PADS  /  BASS  /  LEADS", 24, 38, 300, 16, juce::Justification::centredLeft);
+    g.setFont (lumenFont (28.0f, juce::Font::bold));
+    g.drawText ("LUMEN", 22, 10, 200, 32, juce::Justification::centredLeft);
+    g.setColour (caption);
+    g.setFont (lumenFont (11.0f));
+    g.drawText ("R&B  KEYS  /  BELLS  /  PADS  /  LEADS  /  BASS", 24, 38, 340, 16, juce::Justification::centredLeft);
 
-    // browser background
-    auto side = juce::Rectangle<float> (12.0f, 76.0f, 216.0f, (float) getHeight() - 76.0f - 112.0f);
+    auto side = browserArea.toFloat();
     g.setColour (panel);
     g.fillRoundedRectangle (side, 8.0f);
     g.setColour (outline);
-    g.drawRoundedRectangle (side, 8.0f, 1.0f);
-    g.setColour (text);
-    g.setFont (velvetFont (12.0f, juce::Font::bold));
-    g.drawText ("BROWSER", 34, 84, 150, 20, juce::Justification::centredLeft);
+    g.drawRoundedRectangle (side.reduced (0.5f), 8.0f, 1.0f);
     g.setColour (accent);
-    g.fillRoundedRectangle (24.0f, 88.0f, 3.0f, 12.0f, 1.5f);
+    g.fillRoundedRectangle (side.getX() + 12.0f, side.getY() + 13.0f, 3.0f, 12.0f, 1.5f);
+    g.setColour (text);
+    g.setFont (lumenFont (12.0f, juce::Font::bold));
+    g.drawText ("BROWSER", (int) side.getX() + 22, (int) side.getY() + 9, 150, 20, juce::Justification::centredLeft);
 }
 
-void VelvetEditor::resized()
+void LumenEditor::resized()
 {
     auto r = getLocalBounds();
     auto header = r.removeFromTop (64);
     masterKnob->setBounds (header.removeFromRight (90).reduced (4, 2));
 
-    auto centre = header.withSizeKeepingCentre (380, 34);
+    auto centre = header.withSizeKeepingCentre (400, 34);
     prevButton.setBounds (centre.removeFromLeft (34));
     nextButton.setBounds (centre.removeFromRight (34));
     presetName.setBounds (centre.reduced (6, 0));
 
     keyboard.setBounds (r.removeFromBottom (100).reduced (12, 8));
+    keyboard.setKeyWidth (22.0f * (float) getWidth() / (float) baseWidth);
 
     r.removeFromTop (12);
     r = r.reduced (12, 0);
 
     // browser
-    auto side = r.removeFromLeft (216).reduced (10).withTrimmedTop (30);
-    auto cats = side.removeFromTop (58);
-    const int bw = cats.getWidth() / 3;
+    browserArea = r.removeFromLeft (220);
+    auto side = browserArea.reduced (10).withTrimmedTop (30);
+    const int cols = 3;
+    const int rows = (categoryButtons.size() + cols - 1) / cols;
+    auto cats = side.removeFromTop (rows * 29);
+    const int bw = cats.getWidth() / cols;
     for (int i = 0; i < categoryButtons.size(); ++i)
-        categoryButtons[i]->setBounds (cats.getX() + (i % 3) * bw, cats.getY() + (i / 3) * 29, bw - 4, 25);
+        categoryButtons[i]->setBounds (cats.getX() + (i % cols) * bw, cats.getY() + (i / cols) * 29, bw - 4, 25);
     side.removeFromTop (6);
     presetList.setBounds (side);
 
     r.removeFromLeft (10);
     const int gap = 10;
-    const int rowH = (r.getHeight() - 2 * gap) / 3;
+    const int rowH = (r.getHeight() - 3 * gap) / 4;
 
     auto row1 = r.removeFromTop (rowH);
-    oscPanel.setBounds (row1.removeFromLeft ((int) (row1.getWidth() * 0.56f)));
+    oscPanel.setBounds (row1.removeFromLeft ((int) ((float) row1.getWidth() * 0.56f)));
     row1.removeFromLeft (gap);
-    filterPanel.setBounds (row1);
+    fmPanel.setBounds (row1);
     r.removeFromTop (gap);
 
     auto row2 = r.removeFromTop (rowH);
     const int third = (row2.getWidth() - 2 * gap) / 3;
-    ampPanel.setBounds (row2.removeFromLeft (third + 20));
+    filterPanel.setBounds (row2.removeFromLeft (third));
     row2.removeFromLeft (gap);
-    fenvPanel.setBounds (row2.removeFromLeft (third + 20));
+    ampPanel.setBounds (row2.removeFromLeft (third));
     row2.removeFromLeft (gap);
-    lfoPanel.setBounds (row2);
+    fenvPanel.setBounds (row2);
+    r.removeFromTop (gap);
+
+    auto row3 = r.removeFromTop (rowH);
+    const int half = (row3.getWidth() - gap) / 2;
+    lfoPanel.setBounds (row3.removeFromLeft (half));
+    row3.removeFromLeft (gap);
+    motionPanel.setBounds (row3);
     r.removeFromTop (gap);
 
     fxPanel.setBounds (r);
+    repaint();
 }
 
-void VelvetEditor::rebuildPresetList()
+void LumenEditor::rebuildPresetList()
 {
     visiblePresets.clear();
-    const auto& ps = velvet::getFactoryPresets();
+    const auto& ps = lumen::getFactoryPresets();
     for (int i = 0; i < (int) ps.size(); ++i)
         if (currentCategory == "All" || ps[(size_t) i].category == currentCategory)
             visiblePresets.add (i);
@@ -378,10 +448,10 @@ void VelvetEditor::rebuildPresetList()
     presetList.repaint();
 }
 
-void VelvetEditor::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool selected)
+void LumenEditor::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool selected)
 {
     if (! juce::isPositiveAndBelow (row, visiblePresets.size())) return;
-    const auto& preset = velvet::getFactoryPresets()[(size_t) visiblePresets[row]];
+    const auto& preset = lumen::getFactoryPresets()[(size_t) visiblePresets[row]];
     auto r = juce::Rectangle<int> (0, 0, w, h).reduced (0, 2).toFloat();
     if (selected)
     {
@@ -391,26 +461,26 @@ void VelvetEditor::paintListBoxItem (int row, juce::Graphics& g, int w, int h, b
         g.fillRoundedRectangle (r.getX(), r.getY() + 5, 3.0f, r.getHeight() - 10, 1.5f);
     }
     g.setColour (selected ? colours::text : colours::text.withAlpha (0.8f));
-    g.setFont (velvetFont (13.0f));
+    g.setFont (lumenFont (13.0f));
     g.drawText (preset.name, 12, 0, w - 70, h, juce::Justification::centredLeft);
     g.setColour (colours::textDim);
-    g.setFont (velvetFont (10.0f));
+    g.setFont (lumenFont (10.0f));
     g.drawText (preset.category.toUpperCase(), w - 60, 0, 54, h, juce::Justification::centredRight);
 }
 
-void VelvetEditor::listBoxItemClicked (int row, const juce::MouseEvent&)
+void LumenEditor::listBoxItemClicked (int row, const juce::MouseEvent&)
 {
     if (juce::isPositiveAndBelow (row, visiblePresets.size()))
         selectPreset (visiblePresets[row]);
 }
 
-void VelvetEditor::selectPreset (int index)
+void LumenEditor::selectPreset (int index)
 {
     proc.setCurrentProgram (index);
     proc.updateHostDisplay (juce::AudioProcessor::ChangeDetails().withProgramChanged (true));
 }
 
-void VelvetEditor::stepPreset (int delta)
+void LumenEditor::stepPreset (int delta)
 {
     if (visiblePresets.isEmpty()) return;
     int pos = visiblePresets.indexOf (proc.getCurrentProgram());
@@ -418,7 +488,7 @@ void VelvetEditor::stepPreset (int delta)
     selectPreset (visiblePresets[pos]);
 }
 
-void VelvetEditor::timerCallback()
+void LumenEditor::timerCallback()
 {
     const int c = proc.presetChangeCounter.load();
     if (c == lastPresetCounter) return;
